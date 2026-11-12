@@ -18,6 +18,10 @@ interface GameSettings {
   multRange1: Range;
   multRange2: Range;
   division: boolean;
+  binary: boolean;
+  binRange: Range;
+  hex: boolean;
+  hexRange: Range;
 }
 
 interface Problem {
@@ -35,7 +39,14 @@ const DEFAULT_SETTINGS: GameSettings = {
   multRange1: { min: 2, max: 12 },
   multRange2: { min: 2, max: 100 },
   division: true,
+  binary: false,
+  binRange: { min: 0, max: 255 },
+  hex: false,
+  hexRange: { min: 0, max: 255 },
 };
+
+const isAnyOpEnabled = (s: GameSettings) =>
+  s.addition || s.subtraction || s.multiplication || s.division || s.binary || s.hex;
 
 const DURATIONS = [30, 60, 120, 300, 600];
 
@@ -57,6 +68,8 @@ export default function App() {
     if (settings.subtraction) activeOps.push('-');
     if (settings.multiplication) activeOps.push('*');
     if (settings.division) activeOps.push('/');
+    if (settings.binary) activeOps.push('bin');
+    if (settings.hex) activeOps.push('hex');
 
     if (activeOps.length === 0) return;
 
@@ -94,11 +107,20 @@ export default function App() {
         answer = num2;
         setCurrentProblem({ question: `${num1 * num2} ÷ ${num1}`, answer });
         break;
+      case 'bin':
+        // Clamp to non-negative so the binary string never shows a minus sign
+        answer = getRand(Math.max(0, settings.binRange.min), Math.max(0, settings.binRange.max));
+        setCurrentProblem({ question: `${answer.toString(2)}₂`, answer });
+        break;
+      case 'hex':
+        answer = getRand(Math.max(0, settings.hexRange.min), Math.max(0, settings.hexRange.max));
+        setCurrentProblem({ question: `${answer.toString(16).toUpperCase()}₁₆`, answer });
+        break;
     }
   };
 
   const startGame = () => {
-    if (!settings.addition && !settings.subtraction && !settings.multiplication && !settings.division) {
+    if (!isAnyOpEnabled(settings)) {
       alert("Please select at least one operation!");
       return;
     }
@@ -222,6 +244,38 @@ export default function App() {
           </label>
           <p className="text-sm opacity-70 ml-8 font-medium">Multiplication problems in reverse.</p>
         </div>
+
+        {/* Binary → Decimal Card */}
+        <div className={`rounded-3xl p-5 transition-colors ${settings.binary ? 'bg-pastel-orange' : 'bg-white/60 grayscale opacity-60'}`}>
+          <label className="flex items-center space-x-3 text-lg font-bold cursor-pointer mb-1">
+            <input type="checkbox" checked={settings.binary} onChange={(e) => setSettings({...settings, binary: e.target.checked})} className="w-5 h-5 rounded-md accent-black" />
+            <span>Binary → Decimal</span>
+          </label>
+          <p className="text-sm opacity-70 ml-8 font-medium mb-3">Convert base-2 to base-10.</p>
+          <div className="flex items-center space-x-2 text-sm font-medium">
+             <span>Values (</span>
+             <input type="number" min={0} value={settings.binRange.min} onChange={(e) => handleRangeChange('binRange', 'min', e.target.value)} className="w-14 bg-white/50 rounded-lg p-1 text-center" />
+             <span>to</span>
+             <input type="number" min={0} value={settings.binRange.max} onChange={(e) => handleRangeChange('binRange', 'max', e.target.value)} className="w-14 bg-white/50 rounded-lg p-1 text-center" />
+             <span>)</span>
+          </div>
+        </div>
+
+        {/* Hex → Decimal Card */}
+        <div className={`rounded-3xl p-5 transition-colors ${settings.hex ? 'bg-pastel-teal' : 'bg-white/60 grayscale opacity-60'}`}>
+          <label className="flex items-center space-x-3 text-lg font-bold cursor-pointer mb-1">
+            <input type="checkbox" checked={settings.hex} onChange={(e) => setSettings({...settings, hex: e.target.checked})} className="w-5 h-5 rounded-md accent-black" />
+            <span>Hex → Decimal</span>
+          </label>
+          <p className="text-sm opacity-70 ml-8 font-medium mb-3">Convert base-16 to base-10.</p>
+          <div className="flex items-center space-x-2 text-sm font-medium">
+             <span>Values (</span>
+             <input type="number" min={0} value={settings.hexRange.min} onChange={(e) => handleRangeChange('hexRange', 'min', e.target.value)} className="w-14 bg-white/50 rounded-lg p-1 text-center" />
+             <span>to</span>
+             <input type="number" min={0} value={settings.hexRange.max} onChange={(e) => handleRangeChange('hexRange', 'max', e.target.value)} className="w-14 bg-white/50 rounded-lg p-1 text-center" />
+             <span>)</span>
+          </div>
+        </div>
       </div>
 
       {/* Footer Controls */}
@@ -261,7 +315,7 @@ export default function App() {
       </div>
 
       <div className="bg-pastel-yellow rounded-[3rem] p-12 shadow-sm flex flex-col items-center justify-center min-h-75">
-        <h2 className="text-6xl font-black mb-8 tracking-tighter text-center w-full whitespace-nowrap">
+        <h2 className={`font-black mb-8 tracking-tighter text-center w-full ${(currentProblem?.question.length ?? 0) > 8 ? 'text-4xl break-all' : 'text-6xl whitespace-nowrap'}`}>
           {currentProblem?.question}
         </h2>
         <input
